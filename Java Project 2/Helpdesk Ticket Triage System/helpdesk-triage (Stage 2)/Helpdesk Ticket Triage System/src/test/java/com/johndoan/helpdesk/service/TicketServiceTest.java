@@ -107,9 +107,8 @@ class TicketServiceTest {
 
     @Test
     void createTicketRejectsBlankDescriptionAndSavesNothing() {
-        // CreateTicketRequest does NOT mark description @NotBlank, so bean validation lets a
-        // blank one through and only this domain guard stops it. That is why adding @Valid to
-        // the controller cannot on its own make the create endpoint safe.
+        // Over HTTP, CreateTicketRequest rejects a blank description first. This guard covers
+        // code that calls the service directly.
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> ticketService.createTicket("Has a title", "   ", Priority.LOW));
 

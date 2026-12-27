@@ -351,6 +351,60 @@ class TicketControllerTest {
     }
 
     @Test
+    void createRejectsAMissingOrBlankDescription() throws Exception {
+        // A missing description used to get past validation and come back as a 500.
+        for (String description : List.of("", "\"description\": null,", "\"description\": \"  \",")) {
+            mockMvc.perform(post("/api/tickets")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{ \"title\": \"VPN down\", " + description + " \"priority\": \"LOW\" }"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString("description")));
+        }
+    }
+
+    @Test
+    void putRejectsAMissingDescription() throws Exception {
+        long id = createTicket(PRINTER_JAM);
+
+        String json = """
+                { "title": "Replaced", "priority": "HIGH", "status": "RESOLVED" }
+                """;
+
+        mockMvc.perform(put("/api/tickets/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("description")));
+
+        readBack(id)
+                .andExpect(jsonPath("$.title").value("Printer jam"))
+                .andExpect(jsonPath("$.description").value("Tray 2 keeps jamming"))
+                .andExpect(jsonPath("$.status").value("NEW"));
+    }
+
+    @Test
+    void patchRejectsABlankDescriptionAndChangesNothing() throws Exception {
+        // PATCH is not @Valid, so the service checks this itself. The title is sent too
+        // because it is applied first: a late check would leave the ticket half-updated.
+        long id = createTicket(PRINTER_JAM);
+
+        String json = """
+                { "title": "Renamed", "description": "  " }
+                """;
+
+        mockMvc.perform(patch("/api/tickets/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("description")));
+
+        readBack(id)
+                .andExpect(jsonPath("$.title").value("Printer jam"))
+                .andExpect(jsonPath("$.description").value("Tray 2 keeps jamming"))
+                .andExpect(jsonPath("$.status").value("NEW"));
+    }
+
+    @Test
     void putOnAnUnknownTicketReturns404() throws Exception {
         String json = """
                 { "title": "Printer replaced", "description": "Swapped for a new unit",

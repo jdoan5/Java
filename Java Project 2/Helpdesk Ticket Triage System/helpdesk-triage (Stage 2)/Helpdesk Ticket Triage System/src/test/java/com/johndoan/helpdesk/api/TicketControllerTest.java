@@ -12,6 +12,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.List;
+
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -412,6 +414,54 @@ class TicketControllerTest {
         // reporting a successful no-op delete.
         mockMvc.perform(delete("/api/tickets/999999"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void createRejectsAMissingOrBlankDescription() throws Exception {
+        // A missing description used to get past validation and come back as a 500.
+        for (String description : List.of("", "\"description\": null,", "\"description\": \"  \",")) {
+            mockMvc.perform(post("/api/tickets")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{ \"title\": \"VPN down\", " + description + " \"priority\": \"LOW\" }"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message", containsString("description")));
+        }
+    }
+
+    @Test
+    void putRejectsAMissingDescription() throws Exception {
+        long id = createTicket("Printer jam", "Tray 2 keeps jamming", "LOW");
+
+        String json = """
+                { "title": "Replaced", "priority": "HIGH", "status": "RESOLVED" }
+                """;
+
+        mockMvc.perform(put("/api/tickets/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("description")));
+
+        assertTicketReads(id, "Printer jam", "Tray 2 keeps jamming", "LOW", "NEW");
+    }
+
+    @Test
+    void patchRejectsABlankDescriptionAndChangesNothing() throws Exception {
+        // PATCH is not @Valid, so the service checks this itself. The title is sent too
+        // because it is applied first: a late check would leave the ticket half-updated.
+        long id = createTicket("Printer jam", "Tray 2 keeps jamming", "LOW");
+
+        String json = """
+                { "title": "Renamed", "description": "  " }
+                """;
+
+        mockMvc.perform(patch("/api/tickets/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("description")));
+
+        assertTicketReads(id, "Printer jam", "Tray 2 keeps jamming", "LOW", "NEW");
     }
 
     /** Creates a ticket over HTTP and returns the id the API assigned it. */

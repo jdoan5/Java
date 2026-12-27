@@ -9,6 +9,7 @@ public class UpdateTicketRequest {
     @NotBlank
     private String title;
 
+    @NotBlank
     private String description;
 
     @NotNull
