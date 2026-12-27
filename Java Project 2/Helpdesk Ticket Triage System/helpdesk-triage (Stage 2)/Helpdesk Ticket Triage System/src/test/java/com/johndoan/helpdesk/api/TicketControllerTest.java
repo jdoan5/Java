@@ -429,18 +429,33 @@ class TicketControllerTest {
     }
 
     @Test
-    void putRejectsAMissingDescription() throws Exception {
+    void putRejectsAMissingOrBlankDescription() throws Exception {
         long id = createTicket("Printer jam", "Tray 2 keeps jamming", "LOW");
 
-        String json = """
-                { "title": "Replaced", "priority": "HIGH", "status": "RESOLVED" }
-                """;
+        for (String description : List.of("", "\"description\": \"  \",")) {
+            mockMvc.perform(put("/api/tickets/" + id)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{ \"title\": \"Replaced\", " + description
+                                    + " \"priority\": \"HIGH\", \"status\": \"RESOLVED\" }"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message", containsString("description")));
+        }
 
-        mockMvc.perform(put("/api/tickets/" + id)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message", containsString("description")));
+        assertTicketReads(id, "Printer jam", "Tray 2 keeps jamming", "LOW", "NEW");
+    }
+
+    @Test
+    void patchRejectsABlankTitleAndChangesNothing() throws Exception {
+        long id = createTicket("Printer jam", "Tray 2 keeps jamming", "LOW");
+
+        // U+3000 is a full-width space, which String.trim() would leave in place.
+        for (String title : List.of("", "  ", "\u3000")) {
+            mockMvc.perform(patch("/api/tickets/" + id)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{ \"title\": \"" + title + "\", \"status\": \"RESOLVED\" }"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message", containsString("title")));
+        }
 
         assertTicketReads(id, "Printer jam", "Tray 2 keeps jamming", "LOW", "NEW");
     }

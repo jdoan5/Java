@@ -61,9 +61,9 @@ public class Ticket {
     }
 
     private static String requireNonBlank(String v, String field) {
-        if (v == null || v.trim().isEmpty()) {
+        if (v == null || v.isBlank()) {
             throw new IllegalArgumentException(field + " must not be blank");
         }
-        return v.trim();
+        return v.strip();
     }
 }

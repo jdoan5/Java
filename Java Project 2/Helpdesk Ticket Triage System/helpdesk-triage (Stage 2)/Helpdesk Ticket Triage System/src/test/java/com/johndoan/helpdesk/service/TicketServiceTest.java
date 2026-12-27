@@ -97,6 +97,8 @@ class TicketServiceTest {
                 () -> ticketService.createTicket(null, "d", Priority.LOW));
         assertThrows(IllegalArgumentException.class,
                 () -> ticketService.createTicket("", "d", Priority.LOW));
+        assertThrows(IllegalArgumentException.class,
+                () -> ticketService.createTicket("\u3000", "d", Priority.LOW));
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> ticketService.createTicket("   ", "d", Priority.LOW));
