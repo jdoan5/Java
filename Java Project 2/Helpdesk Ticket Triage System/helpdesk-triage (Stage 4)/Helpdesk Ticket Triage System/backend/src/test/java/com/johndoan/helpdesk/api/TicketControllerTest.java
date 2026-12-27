@@ -377,18 +377,100 @@ class TicketControllerTest {
     }
 
     @Test
-    void putWithoutADescriptionIsRejected() throws Exception {
+    void putWithAMissingOrBlankDescriptionIsRejected() throws Exception {
         long id = createTicket("Printer jam", "Tray 2 keeps jamming", "LOW");
 
-        mockMvc.perform(put("/api/tickets/{id}", id)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json("title", "Replaced", "priority", "HIGH", "status", "RESOLVED")))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(containsString("description")));
+        for (String body : List.of(
+                json("title", "Replaced", "priority", "HIGH", "status", "RESOLVED"),
+                json("title", "Replaced", "description", "  ", "priority", "HIGH", "status", "RESOLVED"))) {
+            mockMvc.perform(put("/api/tickets/{id}", id)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString("description")));
+        }
 
         readBack(id)
                 .andExpect(jsonPath("$.title").value("Printer jam"))
                 .andExpect(jsonPath("$.status").value("NEW"));
+    }
+
+    @Test
+    void patchWithABlankTitleIsRejectedAndChangesNothing() throws Exception {
+        // An empty string satisfies the database column, so this used to wipe the title.
+        long id = createTicket("Printer jam", "Tray 2 keeps jamming", "LOW");
+
+        // U+3000 is a full-width space, which String.trim() would leave in place.
+        for (String title : List.of("", "  ", "\u3000")) {
+            mockMvc.perform(patch("/api/tickets/" + id)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json("title", title, "status", "RESOLVED")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString("title")));
+        }
+
+        readBack(id)
+                .andExpect(jsonPath("$.title").value("Printer jam"))
+                .andExpect(jsonPath("$.status").value("NEW"));
+    }
+
+    @Test
+    void textAtTheLengthLimitIsAccepted() throws Exception {
+        String title = "t".repeat(120);
+        String description = "d".repeat(2000);
+
+        long created = createTicket(title, description, "HIGH");
+        readBack(created)
+                .andExpect(jsonPath("$.title").value(title))
+                .andExpect(jsonPath("$.description").value(description));
+
+        // Each starts from a short ticket, so the read-back proves the long text was written.
+        long replaced = createTicket("Printer jam", "Tray 2 keeps jamming", "LOW");
+        long patched = createTicket("Printer jam", "Tray 2 keeps jamming", "LOW");
+        mockMvc.perform(put("/api/tickets/" + replaced)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(ticketJson(title, description)))
+                .andExpect(status().isOk());
+        mockMvc.perform(patch("/api/tickets/" + patched)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(ticketJson(title, description)))
+                .andExpect(status().isOk());
+
+        for (long id : List.of(replaced, patched)) {
+            readBack(id)
+                    .andExpect(jsonPath("$.title").value(title))
+                    .andExpect(jsonPath("$.description").value(description));
+        }
+    }
+
+    @Test
+    void textOverTheLengthLimitIsRejectedAndChangesNothing() throws Exception {
+        // The database columns stop at 120 and 2000 characters, so without a check
+        // these requests failed there and surfaced as a 500.
+        long id = createTicket("Printer jam", "Tray 2 keeps jamming", "LOW");
+        String longTitle = ticketJson("t".repeat(121), "Fine");
+        String longDescription = ticketJson("Fine", "d".repeat(2001));
+
+        for (var request : List.of(post("/api/tickets"), put("/api/tickets/" + id), patch("/api/tickets/" + id))) {
+            mockMvc.perform(request.contentType(MediaType.APPLICATION_JSON).content(longTitle))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("title: must be 1 to 120 characters"));
+        }
+        for (var request : List.of(post("/api/tickets"), put("/api/tickets/" + id), patch("/api/tickets/" + id))) {
+            mockMvc.perform(request.contentType(MediaType.APPLICATION_JSON).content(longDescription))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("description: must be 1 to 2000 characters"));
+        }
+
+        readBack(id)
+                .andExpect(jsonPath("$.title").value("Printer jam"))
+                .andExpect(jsonPath("$.description").value("Tray 2 keeps jamming"))
+                .andExpect(jsonPath("$.status").value("NEW"));
+    }
+
+    /** A complete ticket body. The status is ignored on create and applied on PUT and PATCH. */
+    private String ticketJson(String title, String description) throws Exception {
+        return json("title", title, "description", description, "priority", "HIGH", "status", "RESOLVED");
     }
 
     @Test

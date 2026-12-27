@@ -166,9 +166,8 @@ class TicketServiceTest {
         // A unit-level check of the service contract, NOT of any API behaviour:
         // full-replace semantics mean a null argument overwrites the stored value,
         // which is exactly what makes updateTicket unsuitable for the partial
-        // updates the UI sends. It is only reachable with the repository mocked --
-        // Ticket.description is @Column(nullable = false), so a real PUT with no
-        // description fails at the database rather than storing a null.
+        // updates the UI sends. A real PUT never gets here with no description:
+        // UpdateTicketRequest rejects it first with a 400.
         Ticket existing = existingTicket();
         when(ticketRepository.findById(7L)).thenReturn(Optional.of(existing));
         when(ticketRepository.save(any(Ticket.class))).thenAnswer(call -> call.getArgument(0));

@@ -47,10 +47,9 @@ public class TicketService {
     public Ticket patchTicket(long id, String title, String description, Priority priority, TicketStatus status) {
         Ticket existing = getTicketById(id);
 
-        // The PATCH handler skips bean validation, so check this here, before changing anything.
-        if (description != null && description.trim().isEmpty()) {
-            throw new BadRequestException("description: must not be blank");
-        }
+        // The PATCH handler skips bean validation, so check these here, before changing anything.
+        checkText("title", title, Ticket.MAX_TITLE_LENGTH);
+        checkText("description", description, Ticket.MAX_DESCRIPTION_LENGTH);
 
         if (title != null) existing.setTitle(title);
         if (description != null) existing.setDescription(description);
@@ -58,6 +57,17 @@ public class TicketService {
         if (status != null) existing.setStatus(status);
 
         return ticketRepository.save(existing);
+    }
+
+    /** Applies UpdateTicketRequest's text rules to a field that was sent, and reports the first problem. */
+    private static void checkText(String field, String value, int maxLength) {
+        if (value == null) return;
+        if (value.isBlank()) {
+            throw new BadRequestException(field + ": must not be blank");
+        }
+        if (value.length() > maxLength) {
+            throw new BadRequestException(field + ": must be 1 to " + maxLength + " characters");
+        }
     }
 
     public void deleteTicket(long id) {

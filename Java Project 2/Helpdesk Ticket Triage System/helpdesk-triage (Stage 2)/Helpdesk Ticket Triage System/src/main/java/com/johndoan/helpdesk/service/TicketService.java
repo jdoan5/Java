@@ -51,10 +51,9 @@ public class TicketService {
     public Ticket patchTicket(long id, String title, String description, Priority priority, TicketStatus status) {
         Ticket existing = getTicketById(id);
 
-        // The PATCH handler skips bean validation, so check this here, before changing anything.
-        if (description != null && description.trim().isEmpty()) {
-            throw new BadRequestException("description: must not be blank");
-        }
+        // The PATCH handler skips bean validation, so check these here, before changing anything.
+        rejectIfBlank("title", title);
+        rejectIfBlank("description", description);
 
         if (title != null) existing.setTitle(title);
         if (description != null) existing.setDescription(description);
@@ -62,6 +61,12 @@ public class TicketService {
         if (status != null) existing.setStatus(status);
 
         return ticketRepository.save(existing);
+    }
+
+    private static void rejectIfBlank(String field, String value) {
+        if (value != null && value.isBlank()) {
+            throw new BadRequestException(field + ": must not be blank");
+        }
     }
 
     public void deleteTicket(long id) {

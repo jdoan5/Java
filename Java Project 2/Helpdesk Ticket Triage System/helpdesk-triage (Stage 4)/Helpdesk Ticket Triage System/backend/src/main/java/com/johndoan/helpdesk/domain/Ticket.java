@@ -7,14 +7,17 @@ import java.time.Instant;
 @Table(name = "tickets")
 public class Ticket {
 
+    public static final int MAX_TITLE_LENGTH = 120;
+    public static final int MAX_DESCRIPTION_LENGTH = 2000;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 120)
+    @Column(nullable = false, length = MAX_TITLE_LENGTH)
     private String title;
 
-    @Column(nullable = false, length = 2000)
+    @Column(nullable = false, length = MAX_DESCRIPTION_LENGTH)
     private String description;
 
     @Enumerated(EnumType.STRING)

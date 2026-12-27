@@ -1,14 +1,18 @@
 package com.johndoan.helpdesk.api.dto;
 
 import com.johndoan.helpdesk.domain.Priority;
+import com.johndoan.helpdesk.domain.Ticket;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 public class CreateTicketRequest {
     @NotBlank
+    @Size(min = 1, max = Ticket.MAX_TITLE_LENGTH, message = "must be 1 to {max} characters")
     private String title;
 
     @NotBlank
+    @Size(min = 1, max = Ticket.MAX_DESCRIPTION_LENGTH, message = "must be 1 to {max} characters")
     private String description;
 
     @NotNull
