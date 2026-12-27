@@ -1,8 +1,10 @@
 <h1>Tickets</h1>
 
-<div *ngIf="error" style="color: red; margin-bottom: 12px;">
-  {{ error }}
-</div>
+@if (error) {
+  <div style="color: red; margin-bottom: 12px;">
+    {{ error }}
+  </div>
+}
 
 <form (ngSubmit)="createTicket()" style="margin-bottom: 16px;">
   <div>
@@ -18,17 +20,23 @@
   <div style="margin-top: 8px;">
     <label>Priority</label><br />
     <select name="priority" [(ngModel)]="form.priority">
-      <option *ngFor="let p of priorities" [value]="p">{{ p }}</option>
+      @for (p of priorities; track p) {
+        <option [value]="p">{{ p }}</option>
+      }
     </select>
   </div>
 
   <button type="submit" style="margin-top: 10px;">Create Ticket</button>
 </form>
 
-<div *ngIf="loading">Loading…</div>
+@if (loading) {
+  <div>Loading…</div>
+}
 
 <ul>
-  <li *ngFor="let t of tickets">
-    <strong>#{{ t.id }}</strong> — {{ t.title }} ({{ t.priority }}, {{ t.status }})
-  </li>
+  @for (t of tickets; track t.id) {
+    <li>
+      <strong>#{{ t.id }}</strong> — {{ t.title }} ({{ t.priority }}, {{ t.status }})
+    </li>
+  }
 </ul>

@@ -22,7 +22,7 @@ It scales to zero, so the first request after an idle period may take a few seco
 | Project | What it is | Stages | Stack |
 |---|---|---|---|
 | [Bookmark API](#bookmark-api) | REST API with its own OAuth2 authorization server, containerised and deployed | 1–6 | Spring Boot 3.5.16, Spring Security, JPA, H2, Docker, Helm, Kubernetes, Cloud Run |
-| [Helpdesk Ticket Triage](#helpdesk-ticket-triage) | Ticket CRUD API with an Angular front end | 1–4 | Spring Boot 3.5.16, JPA, H2, springdoc, Angular 20 |
+| [Helpdesk Ticket Triage](#helpdesk-ticket-triage) | Ticket CRUD API with an Angular front end | 1–4 | Spring Boot 3.5.16, JPA, H2, springdoc, Angular 22 |
 | [Job Application Tracker](#job-application-tracker) | Console app → Swing desktop app → SQLite-backed, packaged as a `.dmg` | 1–5 | Java 21, Maven, Swing, SQLite via JDBC |
 | [Java Interview](#java-interview) | Scratch pad for practice exercises. Not portfolio work | — | Plain Java |
 
@@ -38,7 +38,7 @@ ownership, and ships as a non-root container with a Helm chart and a Cloud Run d
   `PATH` may work but is not what these were built against — export `JAVA_HOME` to a 21 if you
   hit compiler plugin errors.
 - **Maven 3.9.x.** There is no Maven wrapper committed, so `mvn` must be on your `PATH`.
-- **Node 20+ and npm**, only for the Angular front end in Helpdesk Stage 4.
+- **Node 22.22+ or 24.15+, and npm**, only for the Angular front end in Helpdesk Stage 4.
 - **Docker**, only for the Bookmark API container sections (Stages 5–6).
 - A network connection on first build, so Maven can populate `~/.m2`.
 
@@ -119,7 +119,7 @@ Angular front end added at Stage 4.
 | 1 | Domain model and project skeleton |
 | 2 | REST controller, service layer, validation, springdoc/Swagger UI |
 | 3 | JPA persistence with H2 |
-| 4 | Angular 20 front end in `frontend/helpdesk-ui/`, backend moved under `backend/` |
+| 4 | Angular 22 front end in `frontend/helpdesk-ui/`, backend moved under `backend/` |
 
 ### Run the backend
 
@@ -216,7 +216,7 @@ This is practice code, not portfolio work, and it is labelled that way deliberat
 │       └── helpdesk-triage (Stage 1..4)/
 │           └── Helpdesk Ticket Triage System/
 │               ├── backend/            # Spring Boot API   (Stage 4 layout)
-│               └── frontend/helpdesk-ui/   # Angular 20 app (Stage 4 only)
+│               └── frontend/helpdesk-ui/   # Angular 22 app (Stage 4 only)
 └── Java Project 3/
     └── Spring Boot Application/
         └── bookmark-api (Stage 1..6)/
@@ -238,7 +238,7 @@ Every project is built and tested on each push and pull request by
 |---|---|
 | Bookmark API | **18** at Stage 6 — controller tests across the CRUD surface and its request limits, plus a context load. |
 | Helpdesk — backend | **42 / 35 / 31** at Stages 2 / 3 / 4. Service tests cover the partial-update null-skipping; controller tests cover status codes, the 404 paths, validation rejections, and re-read after every write so a change that never persists cannot pass. |
-| Helpdesk — Angular front end | **14** — the service asserts verb, URL and body for all six HTTP methods; the component covers load-on-init, both error paths, and form reset after create. |
+| Helpdesk — Angular front end | **15** — the service asserts verb, URL and body for all six HTTP methods; the component covers load-on-init, both error paths, form reset after create, and that loaded tickets actually appear on the page. |
 | Job Tracker | **23** at Stage 5 — CSV import and the SQLite repository. |
 | Java Interview | Compile-checked only. It is scratch work with no build file, so CI just proves it still compiles. |
 
