@@ -21,7 +21,7 @@ It scales to zero, so the first request after an idle period may take a few seco
 
 | Project | What it is | Stages | Stack |
 |---|---|---|---|
-| [Bookmark API](#bookmark-api) | REST API with its own OAuth2 authorization server, containerised and deployed | 1–6 | Spring Boot 3.5.16, Spring Security, JPA, H2, Docker, Helm, Kubernetes, Cloud Run |
+| [Bookmark API](#bookmark-api) | REST API with its own OAuth2 authorization server, containerised and deployed | 1–6 | Spring Boot 4.2.1 at Stage 6 (3.5.16 before that), Spring Security, JPA, H2, Docker, Helm, Kubernetes, Cloud Run |
 | [Helpdesk Ticket Triage](#helpdesk-ticket-triage) | Ticket CRUD API with an Angular front end | 1–4 | Spring Boot 3.5.16, JPA, H2, springdoc, Angular 22 |
 | [Job Application Tracker](#job-application-tracker) | Console app → Swing desktop app → SQLite-backed, packaged as a `.dmg` | 1–5 | Java 21, Maven, Swing, SQLite via JDBC |
 | [Java Interview](#java-interview) | Scratch pad for practice exercises. Not portfolio work | — | Plain Java |
@@ -236,7 +236,7 @@ Every project is built and tested on each push and pull request by
 
 | Project | Tests |
 |---|---|
-| Bookmark API | **18** at Stage 6 — controller tests across the CRUD surface and its request limits, plus a context load. |
+| Bookmark API | **20** at Stage 6 — controller tests across the CRUD surface and its request limits, HTTPS addresses behind a proxy, plus a context load. |
 | Helpdesk — backend | **42 / 35 / 31** at Stages 2 / 3 / 4. Service tests cover the partial-update null-skipping; controller tests cover status codes, the 404 paths, validation rejections, and re-read after every write so a change that never persists cannot pass. |
 | Helpdesk — Angular front end | **15** — the service asserts verb, URL and body for all six HTTP methods; the component covers load-on-init, both error paths, form reset after create, and that loaded tickets actually appear on the page. |
 | Job Tracker | **23** at Stage 5 — CSV import and the SQLite repository. |

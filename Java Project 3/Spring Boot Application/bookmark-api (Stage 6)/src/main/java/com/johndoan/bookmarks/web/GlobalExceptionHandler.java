@@ -1,6 +1,5 @@
 package com.johndoan.bookmarks.web;
 
-import com.fasterxml.jackson.core.exc.StreamConstraintsException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -9,6 +8,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import tools.jackson.core.exc.StreamConstraintsException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -70,7 +70,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex) {
         if (ex.contains(StreamConstraintsException.class)) {
-            return build(HttpStatus.PAYLOAD_TOO_LARGE, "JSON request body exceeds the allowed limits");
+            return build(HttpStatus.CONTENT_TOO_LARGE, "JSON request body exceeds the allowed limits");
         }
         return build(HttpStatus.BAD_REQUEST, "Malformed JSON request body");
     }

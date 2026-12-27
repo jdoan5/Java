@@ -10,7 +10,10 @@ server:
   # it is serving HTTP, so the OAuth2 issuer — and every URL in the discovery
   # document — comes out as http:// on an https:// site, which breaks the
   # browser authorization-code flow. This makes Spring honour X-Forwarded-Proto.
-  forward-headers-strategy: framework
+  request:
+    header:
+      forwarded:
+        strategy: framework
 
 spring:
   datasource:
