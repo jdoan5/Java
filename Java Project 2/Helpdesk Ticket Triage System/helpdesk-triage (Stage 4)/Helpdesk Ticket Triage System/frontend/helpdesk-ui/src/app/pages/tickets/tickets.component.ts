@@ -1,5 +1,4 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TicketService } from '../../services/ticket.service';
 import { TicketResponse, CreateTicketRequest, Priority } from '../../models/ticket.model';
@@ -7,7 +6,8 @@ import { TicketResponse, CreateTicketRequest, Priority } from '../../models/tick
 @Component({
   selector: 'app-tickets',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './tickets.component.html',
 })
 export class TicketsComponent implements OnInit {
