@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -358,5 +359,51 @@ class TicketControllerTest {
         readBack(id)
                 .andExpect(jsonPath("$.title").value("Needs a full replace"))
                 .andExpect(jsonPath("$.status").value("NEW"));
+    }
+
+    @Test
+    void createWithAMissingOrBlankDescriptionIsRejected() throws Exception {
+        // A missing description used to reach the H2 NOT NULL constraint and come back as a 500.
+        for (String body : List.of(
+                json("title", "VPN down", "priority", "LOW"),
+                json("title", "VPN down", "description", null, "priority", "LOW"),
+                json("title", "VPN down", "description", "  ", "priority", "LOW"))) {
+            mockMvc.perform(post("/api/tickets")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString("description")));
+        }
+    }
+
+    @Test
+    void putWithoutADescriptionIsRejected() throws Exception {
+        long id = createTicket("Printer jam", "Tray 2 keeps jamming", "LOW");
+
+        mockMvc.perform(put("/api/tickets/{id}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("title", "Replaced", "priority", "HIGH", "status", "RESOLVED")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("description")));
+
+        readBack(id)
+                .andExpect(jsonPath("$.title").value("Printer jam"))
+                .andExpect(jsonPath("$.status").value("NEW"));
+    }
+
+    @Test
+    void patchWithABlankDescriptionIsRejectedAndChangesNothing() throws Exception {
+        // PATCH is not @Valid, so the service checks this itself.
+        long id = createTicket("Printer jam", "Tray 2 keeps jamming", "LOW");
+
+        mockMvc.perform(patch("/api/tickets/{id}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("title", "Renamed", "description", "  ")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("description")));
+
+        readBack(id)
+                .andExpect(jsonPath("$.title").value("Printer jam"))
+                .andExpect(jsonPath("$.description").value("Tray 2 keeps jamming"));
     }
 }

@@ -3,6 +3,7 @@ package com.johndoan.helpdesk.service;
 import com.johndoan.helpdesk.domain.Priority;
 import com.johndoan.helpdesk.domain.Ticket;
 import com.johndoan.helpdesk.domain.TicketStatus;
+import com.johndoan.helpdesk.exception.BadRequestException;
 import com.johndoan.helpdesk.exception.NotFoundException;
 import com.johndoan.helpdesk.repo.TicketRepository;
 import org.springframework.stereotype.Service;
@@ -49,6 +50,11 @@ public class TicketService {
     // "PATCH" semantics: partial update
     public Ticket patchTicket(long id, String title, String description, Priority priority, TicketStatus status) {
         Ticket existing = getTicketById(id);
+
+        // The PATCH handler skips bean validation, so check this here, before changing anything.
+        if (description != null && description.trim().isEmpty()) {
+            throw new BadRequestException("description: must not be blank");
+        }
 
         if (title != null) existing.setTitle(title);
         if (description != null) existing.setDescription(description);
