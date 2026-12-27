@@ -214,6 +214,25 @@ class TicketControllerTest {
     }
 
     @Test
+    void anIdThatIsNotANumberReturns400() throws Exception {
+        // These used to reach the catch-all handler and come back as a 500. The last two
+        // are too big for a long, and blank.
+        String body = "{ \"title\": \"t\", \"description\": \"d\", \"priority\": \"LOW\", \"status\": \"NEW\" }";
+
+        for (String id : List.of("abc", "1.5", "99999999999999999999", " ")) {
+            for (var request : List.of(
+                    get("/api/tickets/{id}", id),
+                    put("/api/tickets/{id}", id).contentType(MediaType.APPLICATION_JSON).content(body),
+                    patch("/api/tickets/{id}", id).contentType(MediaType.APPLICATION_JSON).content(body),
+                    delete("/api/tickets/{id}", id))) {
+                mockMvc.perform(request)
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.message").value("id: not a valid ticket ID"));
+            }
+        }
+    }
+
+    @Test
     void replaceUpdatesEveryFieldAndASeparateGetSeesIt() throws Exception {
         long id = createTicket("Original", "Original description", "LOW");
 
