@@ -1,5 +1,6 @@
 package com.johndoan.bookmarks.web;
 
+import com.fasterxml.jackson.core.exc.StreamConstraintsException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -50,15 +51,27 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
+    /** Triggered when a bulk create carries too many bookmarks. */
+    @ExceptionHandler(BatchTooLargeException.class)
+    public ResponseEntity<Map<String, Object>> handleBatchTooLarge(BatchTooLargeException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     /** Triggered by a non-numeric path variable, e.g. GET /api/bookmarks/abc. */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Map<String, Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         return build(HttpStatus.BAD_REQUEST, "'" + ex.getValue() + "' is not a valid value for " + ex.getName());
     }
 
-    /** Triggered by a malformed / unparseable JSON request body. */
+    /**
+     * Triggered by a malformed / unparseable JSON request body, or by one that
+     * breaks the limits set in JsonLimitsConfig.
+     */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex) {
+        if (ex.contains(StreamConstraintsException.class)) {
+            return build(HttpStatus.PAYLOAD_TOO_LARGE, "JSON request body exceeds the allowed limits");
+        }
         return build(HttpStatus.BAD_REQUEST, "Malformed JSON request body");
     }
 

@@ -36,5 +36,6 @@ docs {
   at once -> 201 with the array of created bookmarks. This is the endpoint to use
   instead of POSTing an array to "Create bookmark" (that one takes a single
   object and would return 400). If any element fails validation, the whole
-  request is rejected with 400.
+  request is rejected with 400. Limits: 100 bookmarks per batch, 20 tags per
+  bookmark (400), and 512 KB per request body (413).
 }

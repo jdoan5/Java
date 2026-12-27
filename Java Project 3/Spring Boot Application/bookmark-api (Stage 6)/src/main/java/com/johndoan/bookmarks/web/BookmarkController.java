@@ -45,6 +45,13 @@ import java.util.Set;
 @RequestMapping("/api/bookmarks")
 public class BookmarkController {
 
+    /**
+     * Most bookmarks one batch may create. Without a ceiling a single request can
+     * carry tens of thousands of rows: 20,000 of them fit in about 1 MB and kept
+     * the server busy for over half a minute.
+     */
+    static final int MAX_BATCH_SIZE = 100;
+
     private final BookmarkService service;
     private final Validator validator;
 
@@ -83,11 +90,14 @@ public class BookmarkController {
      * {@code @Valid} does NOT cascade into a top-level {@code @RequestBody List},
      * so we validate each element ourselves; a violation throws
      * {@link jakarta.validation.ConstraintViolationException} -> 400, and nothing
-     * is saved.
+     * is saved. The size is checked first, before any per-element work.
      */
     @PostMapping("/batch")
     public ResponseEntity<List<BookmarkResponse>> createBatch(@RequestBody List<CreateBookmarkRequest> requests,
                                                               @AuthenticationPrincipal Jwt jwt) {
+        if (requests.size() > MAX_BATCH_SIZE) {
+            throw new BatchTooLargeException(requests.size(), MAX_BATCH_SIZE);
+        }
         for (CreateBookmarkRequest request : requests) {
             Set<ConstraintViolation<CreateBookmarkRequest>> violations = validator.validate(request);
             if (!violations.isEmpty()) {
