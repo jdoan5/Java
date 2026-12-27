@@ -236,7 +236,7 @@ Every project is built and tested on each push and pull request by
 
 | Project | Tests |
 |---|---|
-| Bookmark API | **12** at Stage 6 — controller tests across the CRUD surface, plus a context load. |
+| Bookmark API | **18** at Stage 6 — controller tests across the CRUD surface and its request limits, plus a context load. |
 | Helpdesk — backend | **42 / 35 / 31** at Stages 2 / 3 / 4. Service tests cover the partial-update null-skipping; controller tests cover status codes, the 404 paths, validation rejections, and re-read after every write so a change that never persists cannot pass. |
 | Helpdesk — Angular front end | **14** — the service asserts verb, URL and body for all six HTTP methods; the component covers load-on-init, both error paths, and form reset after create. |
 | Job Tracker | **23** at Stage 5 — CSV import and the SQLite repository. |

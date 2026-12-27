@@ -8,9 +8,14 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.Collections;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -151,5 +156,92 @@ class BookmarkControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("[ { \"title\": \"Nope\", \"url\": \"https://example.com/3\" } ]"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void batchCreateAcceptsExactlyTheMaximum() throws Exception {
+        mockMvc.perform(post("/api/bookmarks/batch")
+                        .with(jwt().jwt(b -> b.subject("batch-max")).authorities(WRITE))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(batchOf(100)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.length()").value(100));
+    }
+
+    @Test
+    void batchCreateRejectsMoreThanTheMaximumAndSavesNothing() throws Exception {
+        mockMvc.perform(post("/api/bookmarks/batch")
+                        .with(jwt().jwt(b -> b.subject("batch-over")).authorities(WRITE))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(batchOf(101)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("A batch can contain at most 100 bookmarks, but this one has 101"));
+
+        // Re-read: a 400 that had already saved some of the rows would still be a hole.
+        mockMvc.perform(get("/api/bookmarks")
+                        .with(jwt().jwt(b -> b.subject("batch-over")).authorities(READ)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void batchCreateRejectsAnElementWithTooManyTags() throws Exception {
+        mockMvc.perform(post("/api/bookmarks/batch")
+                        .with(jwt().jwt(b -> b.subject("alice")).authorities(WRITE))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("[" + bookmarkWithTags(21) + "]"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.tags").value("at most 20 tags are allowed"));
+    }
+
+    @Test
+    void createAcceptsTwentyTagsAndRejectsTwentyOne() throws Exception {
+        mockMvc.perform(post("/api/bookmarks")
+                        .with(jwt().jwt(b -> b.subject("alice")).authorities(WRITE))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bookmarkWithTags(20)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.tags.length()").value(20));
+
+        mockMvc.perform(post("/api/bookmarks")
+                        .with(jwt().jwt(b -> b.subject("alice")).authorities(WRITE))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bookmarkWithTags(21)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateRejectsTooManyTags() throws Exception {
+        // id 1 is seeded for "bruno-client", so without the limit this PUT would succeed.
+        mockMvc.perform(put("/api/bookmarks/1")
+                        .with(jwt().jwt(b -> b.subject("bruno-client")).authorities(WRITE))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(bookmarkWithTags(21)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.tags").value("at most 20 tags are allowed"));
+    }
+
+    @Test
+    void oversizedBodyIsRejectedWhileItIsBeingRead() throws Exception {
+        // A single, otherwise valid bookmark: only the size of the body is wrong.
+        String json = "{ \"title\": \"Big\", \"url\": \"https://example.com/big\", \"ignored\": \""
+                + "x".repeat(600 * 1024) + "\" }";
+
+        mockMvc.perform(post("/api/bookmarks")
+                        .with(jwt().jwt(b -> b.subject("alice")).authorities(WRITE))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isPayloadTooLarge());
+    }
+
+    private static String batchOf(int size) {
+        return IntStream.range(0, size)
+                .mapToObj(i -> "{ \"title\": \"Bookmark " + i + "\", \"url\": \"https://example.com/" + i + "\" }")
+                .collect(Collectors.joining(",", "[", "]"));
+    }
+
+    private static String bookmarkWithTags(int count) {
+        String tags = String.join(",", Collections.nCopies(count, "\"t\""));
+        return "{ \"title\": \"Tagged\", \"url\": \"https://example.com/tags\", \"tags\": [" + tags + "] }";
     }
 }
