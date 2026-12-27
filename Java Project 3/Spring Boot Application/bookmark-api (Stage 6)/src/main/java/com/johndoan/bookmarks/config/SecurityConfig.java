@@ -35,7 +35,10 @@ public class SecurityConfig {
     @Order(2)
     public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http) throws Exception {
         http
-                .securityMatcher("/api/**")
+                // The second path is where a 401 from this API tells clients to look for
+                // details about it. Spring Security answers it, but only on this chain;
+                // left out, it would fall through to chain #3 and redirect to /login.
+                .securityMatcher("/api/**", "/.well-known/oauth-protected-resource")
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/bookmarks", "/api/bookmarks/**").hasAuthority("SCOPE_bookmark.read")
                         .requestMatchers(HttpMethod.POST, "/api/bookmarks", "/api/bookmarks/**").hasAuthority("SCOPE_bookmark.write")

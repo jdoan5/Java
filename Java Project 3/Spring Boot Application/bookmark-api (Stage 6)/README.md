@@ -70,7 +70,10 @@ block the mix, so the authorization-code flow breaks.
 
 ```yaml
 server:
-  forward-headers-strategy: framework   # honour X-Forwarded-Proto
+  request:
+    header:
+      forwarded:
+        strategy: framework   # honour X-Forwarded-Proto
 ```
 
 With it, the issuer is correct:
