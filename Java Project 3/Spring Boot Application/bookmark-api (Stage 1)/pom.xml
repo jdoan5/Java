@@ -13,7 +13,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.16</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
@@ -25,23 +25,13 @@
 
     <properties>
         <java.version>21</java.version>
-
-        <!--
-          Security overrides. Boot 3.5.16 is the last 3.5 release so far, and the
-          versions it manages have known vulnerabilities that these later
-          releases fix. Boot normally picks all of these; delete the overrides
-          when moving to Boot 4.
-        -->
-        <tomcat.version>10.1.63</tomcat.version>
-        <jackson-bom.version>2.21.10</jackson-bom.version>
-        <log4j2.version>2.26.1</log4j2.version>
     </properties>
 
     <dependencies>
         <!-- REST controllers, embedded Tomcat, Jackson JSON. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
 
         <!-- Bean Validation (@NotBlank, @URL, ...) on request bodies. -->
@@ -59,7 +49,7 @@
         <!-- JUnit 5, Spring test support, MockMvc. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
