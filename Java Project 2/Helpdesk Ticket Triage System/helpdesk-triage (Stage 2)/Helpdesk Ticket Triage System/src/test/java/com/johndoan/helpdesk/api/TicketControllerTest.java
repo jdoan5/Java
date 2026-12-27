@@ -23,6 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -211,6 +212,39 @@ class TicketControllerTest {
                 .andExpect(jsonPath("$.error").value("Not Found"))
                 .andExpect(jsonPath("$.message").value("Ticket not found: 999999"))
                 .andExpect(jsonPath("$.path").value("/api/tickets/999999"));
+    }
+
+    @Test
+    void anUnknownPageReturns404() throws Exception {
+        // This and the next two used to reach the catch-all handler and come back as a 500.
+        mockMvc.perform(get("/api/nope"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Page not found"))
+                .andExpect(jsonPath("$.path").value("/api/nope"));
+    }
+
+    @Test
+    void anUnsupportedMethodReturns405AndListsTheAllowedOnes() throws Exception {
+        mockMvc.perform(delete("/api/tickets"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", containsString("GET")))
+                .andExpect(header().string("Allow", containsString("POST")))
+                .andExpect(jsonPath("$.status").value(405))
+                .andExpect(jsonPath("$.error").value("Method Not Allowed"))
+                .andExpect(jsonPath("$.message").value(containsString("DELETE")))
+                .andExpect(jsonPath("$.path").value("/api/tickets"));
+    }
+
+    @Test
+    void anUnsupportedContentTypeReturns415AndListsTheAcceptedOnes() throws Exception {
+        mockMvc.perform(post("/api/tickets").contentType(MediaType.TEXT_PLAIN).content("hello"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(header().string("Accept", containsString("application/json")))
+                .andExpect(jsonPath("$.status").value(415))
+                .andExpect(jsonPath("$.error").value("Unsupported Media Type"))
+                .andExpect(jsonPath("$.message").value(containsString("text/plain")))
+                .andExpect(jsonPath("$.path").value("/api/tickets"));
     }
 
     @Test
