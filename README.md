@@ -21,8 +21,8 @@ It scales to zero, so the first request after an idle period may take a few seco
 
 | Project | What it is | Stages | Stack |
 |---|---|---|---|
-| [Bookmark API](#bookmark-api) | REST API with its own OAuth2 authorization server, containerised and deployed | 1–6 | Spring Boot 4.2.1 at Stage 6 (3.5.16 before that), Spring Security, JPA, H2, Docker, Helm, Kubernetes, Cloud Run |
-| [Helpdesk Ticket Triage](#helpdesk-ticket-triage) | Ticket CRUD API with an Angular front end | 1–4 | Spring Boot 3.5.16, JPA, H2, springdoc, Angular 22 |
+| [Bookmark API](#bookmark-api) | REST API with its own OAuth2 authorization server, containerised and deployed | 1–6 | Spring Boot 4.2.1, Spring Security, JPA, H2, Docker, Helm, Kubernetes, Cloud Run |
+| [Helpdesk Ticket Triage](#helpdesk-ticket-triage) | Ticket CRUD API with an Angular front end | 1–4 | Spring Boot 4.2.1, JPA, H2, springdoc, Angular 22 |
 | [Job Application Tracker](#job-application-tracker) | Console app → Swing desktop app → SQLite-backed, packaged as a `.dmg` | 1–5 | Java 21, Maven, Swing, SQLite via JDBC |
 | [Java Interview](#java-interview) | Scratch pad for practice exercises. Not portfolio work | — | Plain Java |
 
