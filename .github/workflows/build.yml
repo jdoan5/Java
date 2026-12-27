@@ -16,6 +16,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # GitHub deletes download caches that go unused for 7 days. Pull requests can
+    # only use their own or main's, so this keeps main's fresh when the repo is quiet.
+    - cron: '43 4 * * 1,4'
   workflow_dispatch:
 
 # A second push to the same branch cancels the first — no point finishing a build
@@ -29,6 +33,15 @@ permissions:
 
 env:
   JAVA_VERSION: '21'
+  # Maven Central sometimes refuses downloads for a while (HTTP 429). By default
+  # Maven retries 3 times over 30 seconds; this makes it 5 times over 5 minutes.
+  # Maven 3.9 reads the "connector" names and 3.10 the "transport" names. Each
+  # silently ignores the other's, so both are set.
+  MAVEN_ARGS: >-
+    -Daether.connector.http.retryHandler.count=5
+    -Daether.connector.http.retryHandler.interval=20000
+    -Daether.transport.http.retryHandler.count=5
+    -Daether.transport.http.retryHandler.interval=20000
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -47,6 +60,9 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
+          # Gives this job a download cache of its own. Jobs with the same cache key
+          # share one, and only the first to finish fills it.
+          cache-dependency-path: "Java Project 1/**/pom.xml"
 
       - name: Build every stage
         run: |
@@ -92,6 +108,7 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
+          cache-dependency-path: "Java Project 2/**/pom.xml"
 
       - name: Build every stage
         run: |
@@ -133,6 +150,7 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
+          cache-dependency-path: "Java Project 3/**/pom.xml"
 
       - name: Build every stage
         run: |
